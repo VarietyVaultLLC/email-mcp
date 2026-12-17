@@ -23,6 +23,18 @@ function argValue(name: string): string | undefined {
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
+/** Retry transient Graph/network failures (e.g. a truncated response body). */
+async function retry<T>(fn: () => Promise<T>, tries = 3): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= tries) throw e;
+      await new Promise((r) => setTimeout(r, 1000 * i));
+    }
+  }
+}
+
 function fail(msg: string): never {
   process.stderr.write(`thread-fetch: ${msg}\n`);
   process.exit(1);
@@ -63,11 +75,11 @@ async function main(): Promise<void> {
   const seen = new Set<string>();
   const out: Array<Record<string, unknown>> = [];
   for (const folder of FOLDERS) {
-    const hits = await provider.search({ folder, since, limit, returnBody: false });
+    const hits = await retry(() => provider.search({ folder, since, limit, returnBody: false }));
     for (const h of hits) {
       if (seen.has(h.id) || !re.test(h.subject ?? '')) continue;
       seen.add(h.id);
-      const e = await provider.getEmail(h.id);
+      const e = await retry(() => provider.getEmail(h.id));
       out.push({
         id: e.id,
         date: e.date,
