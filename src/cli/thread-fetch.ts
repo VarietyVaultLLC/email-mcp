@@ -73,13 +73,22 @@ async function main(): Promise<void> {
   }
 
   const seen = new Set<string>();
-  const out: Array<Record<string, unknown>> = [];
+  const ids: string[] = [];
   for (const folder of FOLDERS) {
     const hits = await retry(() => provider.search({ folder, since, limit, returnBody: false }));
     for (const h of hits) {
       if (seen.has(h.id) || !re.test(h.subject ?? '')) continue;
       seen.add(h.id);
-      const e = await retry(() => provider.getEmail(h.id));
+      ids.push(h.id);
+    }
+  }
+  const out: Array<Record<string, unknown>> = [];
+  const CONCURRENCY = 5;
+  for (let i = 0; i < ids.length; i += CONCURRENCY) {
+    const batch = await Promise.all(
+      ids.slice(i, i + CONCURRENCY).map((id) => retry(() => provider.getEmail(id))),
+    );
+    for (const e of batch) {
       out.push({
         id: e.id,
         date: e.date,
