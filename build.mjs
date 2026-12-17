@@ -43,6 +43,7 @@ if (process.argv.includes('--watch')) {
     ...shared,
     entryPoints: [
       'src/cli/watcher-fetch.ts',
+      'src/cli/thread-fetch.ts',
       'src/cli/inbound-scan.ts',
       'src/cli/jev-fetch.ts',
       'src/cli/jev-send.ts',
