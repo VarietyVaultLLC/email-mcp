@@ -337,6 +337,8 @@ describe('OutlookAdapter', () => {
       expect(email.body.html).toBe('<p>Hello</p>');
       expect(email.attachments).toHaveLength(1);
       expect(email.attachments[0].filename).toBe('file.pdf');
+      // Without this, Graph sends every attachment's full contents.
+      expect(mockAttachmentsRequest.select).toHaveBeenCalledWith('id,name,contentType,size');
     });
   });
 

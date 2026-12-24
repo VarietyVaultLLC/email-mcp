@@ -204,7 +204,9 @@ export class OutlookAdapter implements EmailProvider {
     const email = mapGraphMessage(message, this.accountId);
 
     if (message.hasAttachments) {
-      const attachments = await client.api(`/me/messages/${encodeURIComponent(id)}/attachments`).get();
+      // Names and sizes only: without $select Graph sends every file's full contents.
+      const attachments = await client.api(`/me/messages/${encodeURIComponent(id)}/attachments`)
+        .select('id,name,contentType,size').get();
       email.attachments = (attachments.value || []).map(mapGraphAttachment);
     }
 
