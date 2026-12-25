@@ -14,12 +14,14 @@
  *   node dist/cli/watcher-fetch.js --account <id> --since <iso8601>
  *       [--folder inbox] [--limit 25] [--with-attachments]
  *   node dist/cli/watcher-fetch.js --account <id> --download <emailId> <attachmentId> <outPath>
+ *   node dist/cli/watcher-fetch.js --account <id> --body <emailId>
  *
  * Output (list mode): JSON array of
  *   { id, threadId, from:{name,email}, subject, date, preview,
  *     hasAttachments, attachments:[{id,filename,contentType,size}] }
  *   (attachments populated only with --with-attachments, via per-message getEmail)
  * Output (download mode): { saved: <outPath>, filename, contentType, size }
+ * Output (body mode): { id, text, html }, the whole message (list mode's preview is cut short)
  */
 import { writeFileSync } from 'fs';
 import { AccountManager } from '../account-manager.js';
@@ -54,6 +56,17 @@ async function main(): Promise<void> {
       filename: meta.filename,
       contentType: meta.contentType,
       size: meta.size,
+    }));
+    return;
+  }
+
+  if (process.argv.includes('--body')) {
+    const emailId = argValue('--body') ?? fail('--body requires <emailId>');
+    const full: Email = await provider.getEmail(emailId);
+    process.stdout.write(JSON.stringify({
+      id: full.id,
+      text: full.body?.text ?? '',
+      html: full.body?.html ?? '',
     }));
     return;
   }
