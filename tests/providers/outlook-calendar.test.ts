@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { buildEventPayload } from '../../src/providers/outlook/calendar.js';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { buildEventPayload, createOutlookEvent } from '../../src/providers/outlook/calendar.js';
 import { OutlookAuth } from '../../src/providers/outlook/auth.js';
 
 const base = {
@@ -40,6 +40,26 @@ describe('buildEventPayload', () => {
       { emailAddress: { address: 'b@example.com' }, type: 'required' },
     ]);
     expect(p.body).toEqual({ contentType: 'HTML', content: '<p>rich</p>' });
+  });
+});
+
+describe('createOutlookEvent', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('repeats the same transaction id when Graph times out, and uses a new one for the next event', async () => {
+    const ids: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
+      ids.push(JSON.parse(String(init.body)).transactionId);
+      return ids.length === 1
+        ? new Response('{}', { status: 504, headers: { 'Retry-After': '0' } })
+        : new Response('{"id":"event"}', { status: 201, headers: { 'Content-Type': 'application/json' } });
+    }));
+    await createOutlookEvent('synthetic-token', { ...base, teamsMeeting: false });
+    await createOutlookEvent('synthetic-token', { ...base, teamsMeeting: false });
+    expect(ids).toHaveLength(3);
+    expect(ids[0]).toBeTruthy();
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
   });
 });
 

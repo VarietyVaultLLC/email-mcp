@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Client } from '@microsoft/microsoft-graph-client';
 
 export interface CreateEventParams {
@@ -28,6 +29,9 @@ export interface CreatedEvent {
  */
 export function buildEventPayload(p: CreateEventParams): Record<string, unknown> {
   const payload: Record<string, unknown> = {
+    // The Graph client resends by itself after a 429, 503 or 504. With the same id on
+    // every try, Exchange keeps one event and sends the invitations once.
+    transactionId: randomUUID(),
     subject: p.subject,
     start: { dateTime: p.start, timeZone: p.timeZone },
     end: { dateTime: p.end, timeZone: p.timeZone },
